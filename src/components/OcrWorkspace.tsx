@@ -29,6 +29,10 @@ import {
   type PreprocessOptions,
   type PreprocessPreset,
 } from "@/lib/ocr";
+import {
+  formatSetorBahanMessage,
+  type SetorBahanFields,
+} from "@/lib/format-setor";
 
 type OcrEngine = "gemini" | "tesseract";
 type PreviewTab = "original" | "preprocessed";
@@ -141,9 +145,22 @@ export default function OcrWorkspace() {
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [progress, setProgress] = useState<OcrProgress | null>(null);
   const [ocrResult, setOcrResult] = useState<OcrResult | null>(null);
+  const [rawOcrText, setRawOcrText] = useState<string>("");
   const [text, setText] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
+
+  // Setor Bahan Discord template state
+  const [useSetorTemplate, setUseSetorTemplate] = useState<boolean>(true);
+  const [setorFields, setSetorFields] = useState<SetorBahanFields>({
+    penyetor: "",
+    penerima: "gudang rumah",
+    kategori: "Peternakan,perkebunan,recycle",
+    hargaBeli: "-",
+  });
+  const [normalizeItemNames, setNormalizeItemNames] = useState<boolean>(true);
+  const [mergeDuplicateItems, setMergeDuplicateItems] = useState<boolean>(true);
+  const [attachScreenshot, setAttachScreenshot] = useState<boolean>(true);
 
   const [geminiConfigured, setGeminiConfigured] = useState<boolean>(false);
   const [discordConfigured, setDiscordConfigured] = useState<boolean>(false);
@@ -274,12 +291,21 @@ export default function OcrWorkspace() {
           }
 
           if (controller.signal.aborted) return;
+          const extracted = data.text ?? "";
           setOcrResult({
-            text: data.text ?? "",
+            text: extracted,
             confidence: 99,
             durationMs: data.durationMs ?? 0,
           });
-          setText(data.text ?? "");
+          setRawOcrText(extracted);
+          setText(
+            useSetorTemplate
+              ? formatSetorBahanMessage(extracted, setorFields, {
+                  normalizeNames: normalizeItemNames,
+                  mergeDuplicates: mergeDuplicateItems,
+                })
+              : extracted
+          );
         } else {
           setProgress({ status: "Memulai proses OCR browser...", progress: 0 });
           const result = await extractTextFromImage(file, selectedLang, {
@@ -292,7 +318,15 @@ export default function OcrWorkspace() {
 
           if (controller.signal.aborted) return;
           setOcrResult(result);
-          setText(result.text);
+          setRawOcrText(result.text);
+          setText(
+            useSetorTemplate
+              ? formatSetorBahanMessage(result.text, setorFields, {
+                  normalizeNames: normalizeItemNames,
+                  mergeDuplicates: mergeDuplicateItems,
+                })
+              : result.text
+          );
         }
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") {
@@ -310,7 +344,13 @@ export default function OcrWorkspace() {
         }
       }
     },
-    [geminiConfigured]
+    [
+      geminiConfigured,
+      mergeDuplicateItems,
+      normalizeItemNames,
+      setorFields,
+      useSetorTemplate,
+    ]
   );
 
   const handleSelectImage = useCallback(
@@ -331,6 +371,7 @@ export default function OcrWorkspace() {
         sizeBytes: file.size,
       });
       setOcrResult(null);
+      setRawOcrText("");
       setText("");
       setCopied(false);
 
@@ -454,6 +495,7 @@ export default function OcrWorkspace() {
     setIsProcessing(false);
     setProgress(null);
     setOcrResult(null);
+    setRawOcrText("");
     setText("");
     setError(null);
     setDiscordStatus(null);
@@ -483,6 +525,37 @@ export default function OcrWorkspace() {
         roiLineMode: nextRoiLineMode,
       });
     }
+  };
+
+  const applyTemplateToText = (
+    nextEnabled: boolean,
+    nextFields: SetorBahanFields,
+    nextNormalize: boolean,
+    nextMerge: boolean
+  ) => {
+    if (!rawOcrText) return;
+    setText(
+      nextEnabled
+        ? formatSetorBahanMessage(rawOcrText, nextFields, {
+            normalizeNames: nextNormalize,
+            mergeDuplicates: nextMerge,
+          })
+        : rawOcrText
+    );
+  };
+
+  const handleSetorFieldChange = (
+    field: keyof SetorBahanFields,
+    value: string
+  ) => {
+    const nextFields = { ...setorFields, [field]: value };
+    setSetorFields(nextFields);
+    applyTemplateToText(
+      useSetorTemplate,
+      nextFields,
+      normalizeItemNames,
+      mergeDuplicateItems
+    );
   };
 
   const handleCopy = async () => {
@@ -526,14 +599,33 @@ export default function OcrWorkspace() {
     setDiscordStatus(null);
 
     try {
-      const response = await fetch("/api/discord", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text,
-          fileName: imageMeta ? getBaseFileName(imageMeta.name) : "ocr-result",
-        }),
-      });
+      const baseName = imageMeta
+        ? getBaseFileName(imageMeta.name)
+        : "ocr-result";
+
+      let response: Response;
+      if (attachScreenshot && imageFile) {
+        const formData = new FormData();
+        formData.append("text", text);
+        formData.append("fileName", baseName);
+        formData.append("rawCodeBlock", String(useSetorTemplate));
+        formData.append("image", imageFile, imageFile.name || "inventory.png");
+
+        response = await fetch("/api/discord", {
+          method: "POST",
+          body: formData,
+        });
+      } else {
+        response = await fetch("/api/discord", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text,
+            fileName: baseName,
+            rawCodeBlock: useSetorTemplate,
+          }),
+        });
+      }
 
       const data = (await response.json()) as { ok?: boolean; error?: string };
       if (!response.ok) {
@@ -1180,6 +1272,122 @@ export default function OcrWorkspace() {
                 </button>
               </div>
             )}
+
+            {/* Setor Bahan Discord Template */}
+            <div className="mb-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                  <input
+                    type="checkbox"
+                    checked={useSetorTemplate}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setUseSetorTemplate(next);
+                      applyTemplateToText(
+                        next,
+                        setorFields,
+                        normalizeItemNames,
+                        mergeDuplicateItems
+                      );
+                    }}
+                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  Format Setor Bahan (Discord)
+                </label>
+
+                <label className="flex cursor-pointer items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={attachScreenshot}
+                    onChange={(e) => setAttachScreenshot(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  Lampirkan screenshot
+                </label>
+              </div>
+
+              {useSetorTemplate && (
+                <div className="mt-2.5 space-y-2 border-t border-slate-200/80 pt-2.5 dark:border-slate-800">
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      value={setorFields.penyetor}
+                      onChange={(e) =>
+                        handleSetorFieldChange("penyetor", e.target.value)
+                      }
+                      placeholder="Nama penyetor (misal: steven)"
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                    <input
+                      type="text"
+                      value={setorFields.penerima}
+                      onChange={(e) =>
+                        handleSetorFieldChange("penerima", e.target.value)
+                      }
+                      placeholder="Nama penerima (misal: gudang rumah)"
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                    <input
+                      type="text"
+                      value={setorFields.kategori}
+                      onChange={(e) =>
+                        handleSetorFieldChange("kategori", e.target.value)
+                      }
+                      placeholder="Kategori (Peternakan,perkebunan,recycle)"
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                    <input
+                      type="text"
+                      value={setorFields.hargaBeli}
+                      onChange={(e) =>
+                        handleSetorFieldChange("hargaBeli", e.target.value)
+                      }
+                      placeholder="Harga Beli (default: -)"
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                    <label className="flex cursor-pointer items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={normalizeItemNames}
+                        onChange={(e) => {
+                          const next = e.target.checked;
+                          setNormalizeItemNames(next);
+                          applyTemplateToText(
+                            useSetorTemplate,
+                            setorFields,
+                            next,
+                            mergeDuplicateItems
+                          );
+                        }}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      />
+                      Rapikan nama bahan (jahe, padi, batu bersih, dll.)
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={mergeDuplicateItems}
+                        onChange={(e) => {
+                          const next = e.target.checked;
+                          setMergeDuplicateItems(next);
+                          applyTemplateToText(
+                            useSetorTemplate,
+                            setorFields,
+                            normalizeItemNames,
+                            next
+                          );
+                        }}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      />
+                      Gabungkan item sama (mis. 2 slot mangga)
+                    </label>
+                  </div>
+                </div>
+              )}
+            </div>
 
             <textarea
               value={text}
