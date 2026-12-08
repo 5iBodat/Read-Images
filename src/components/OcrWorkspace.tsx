@@ -667,7 +667,7 @@ export default function OcrWorkspace() {
             </div>
             <div>
               <h1 className="text-lg font-semibold tracking-tight sm:text-xl">
-                Image to Plain Text
+                Rockfeller Deposit
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Ekstrak teks, daftar bahan, atau angka dari screenshot & gambar
