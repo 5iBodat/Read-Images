@@ -8,7 +8,6 @@ import {
   Cpu,
   Download,
   Eye,
-  FileText,
   ImagePlus,
   ListFilter,
   Loader2,
@@ -19,6 +18,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import AppHeader from "@/components/AppHeader";
 import {
   extractTextFromImage,
   OCR_LANGUAGES,
@@ -659,23 +659,11 @@ export default function OcrWorkspace() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <header className="border-b border-slate-200/80 bg-white/80 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-900/80">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
-              <FileText className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-lg font-semibold tracking-tight sm:text-xl">
-                Image to Plain Text
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Ekstrak teks, daftar bahan, atau angka dari screenshot & gambar
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+      <AppHeader
+        activeTab="ocr"
+        subtitle="Ekstrak screenshot inventory & format setor bahan ke Discord"
+        rightSlot={
+          <>
             <span
               className={`rounded-full border px-2.5 py-1 font-medium ${
                 geminiConfigured
@@ -694,9 +682,9 @@ export default function OcrWorkspace() {
             >
               Discord: {discordConfigured ? "Aktif (.env)" : "Belum diset"}
             </span>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         {error && (
@@ -715,7 +703,7 @@ export default function OcrWorkspace() {
 
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Left column: Image input, engine & options */}
-          <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <section className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                 1. Sumber Gambar
@@ -774,7 +762,7 @@ export default function OcrWorkspace() {
                   setIsDragging(false);
                 }}
                 onDrop={handleDrop}
-                className={`flex min-h-[280px] flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 text-center transition ${
+                className={`flex min-h-[210px] flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center transition sm:min-h-[280px] sm:p-6 ${
                   isDragging
                     ? "border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/30"
                     : "border-slate-300 bg-slate-50/60 hover:border-indigo-400 hover:bg-slate-100/60 dark:border-slate-700 dark:bg-slate-950/40 dark:hover:border-indigo-500"
@@ -784,10 +772,10 @@ export default function OcrWorkspace() {
                   <ImagePlus className="h-7 w-7" />
                 </div>
                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                  Seret & lepas gambar ke sini
+                  Pilih, seret, atau foto gambar
                 </p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  atau klik untuk memilih file dari perangkat
+                  Ketuk di sini untuk memilih gambar dari galeri/perangkat
                 </p>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                   <span className="inline-flex items-center gap-1 rounded-md bg-white px-2.5 py-1 font-medium shadow-xs ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
@@ -809,7 +797,7 @@ export default function OcrWorkspace() {
                   setIsDragging(false);
                 }}
                 onDrop={handleDrop}
-                className={`relative flex min-h-[280px] flex-1 flex-col items-center justify-between overflow-hidden rounded-xl border p-3 transition ${
+                className={`relative flex min-h-[210px] flex-1 flex-col items-center justify-between overflow-hidden rounded-xl border p-3 transition sm:min-h-[280px] ${
                   isDragging
                     ? "border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/30"
                     : "border-slate-200 bg-slate-100/70 dark:border-slate-800 dark:bg-slate-950"
@@ -997,7 +985,7 @@ export default function OcrWorkspace() {
                       value={geminiModel}
                       onChange={(e) => setGeminiModel(e.target.value)}
                       disabled={isProcessing}
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      className="min-h-[40px] w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:outline-none sm:min-h-0 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     >
                       {GEMINI_MODELS.map((m) => (
                         <option key={m.id} value={m.id}>
@@ -1027,7 +1015,7 @@ export default function OcrWorkspace() {
                           })
                         }
                         disabled={isProcessing}
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:border-indigo-500 focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        className="min-h-[40px] w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:outline-none disabled:opacity-60 sm:min-h-0 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                       >
                         {PREPROCESS_PRESETS.map((p) => (
                           <option key={p.value} value={p.value}>
@@ -1043,7 +1031,7 @@ export default function OcrWorkspace() {
                         value={language}
                         onChange={(e) => setLanguage(e.target.value)}
                         disabled={isProcessing}
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:border-indigo-500 focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        className="min-h-[40px] w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:outline-none disabled:opacity-60 sm:min-h-0 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                       >
                         {OCR_LANGUAGES.map((lang) => (
                           <option key={lang.code} value={lang.code}>
@@ -1169,8 +1157,8 @@ export default function OcrWorkspace() {
           </section>
 
           {/* Right column: Plain text output */}
-          <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <section className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+            <div className="mb-3 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                   2. Hasil Plain Text
@@ -1185,12 +1173,12 @@ export default function OcrWorkspace() {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
                 <button
                   type="button"
                   disabled={!text}
                   onClick={handleCopy}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-0 sm:flex-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   {copied ? (
                     <>
@@ -1209,7 +1197,7 @@ export default function OcrWorkspace() {
                   type="button"
                   disabled={!text}
                   onClick={handleDownloadTxt}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-0 sm:flex-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   <Download className="h-3.5 w-3.5" />
                   .TXT
@@ -1224,7 +1212,7 @@ export default function OcrWorkspace() {
                       : "Set DISCORD_WEBHOOK_URL di .env.local atau Vercel"
                   }
                   onClick={handleSendToDiscord}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#5865F2] px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-[#4752C4] disabled:cursor-not-allowed disabled:opacity-45"
+                  className="inline-flex min-h-[38px] flex-[1.5] items-center justify-center gap-1.5 rounded-lg bg-[#5865F2] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#4752C4] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-0 sm:flex-none"
                 >
                   {isSendingDiscord ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1316,7 +1304,7 @@ export default function OcrWorkspace() {
                         handleSetorFieldChange("penyetor", e.target.value)
                       }
                       placeholder="Nama penyetor (misal: steven)"
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none sm:min-h-0 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     />
                     <input
                       type="text"
@@ -1325,7 +1313,7 @@ export default function OcrWorkspace() {
                         handleSetorFieldChange("penerima", e.target.value)
                       }
                       placeholder="Nama penerima (misal: gudang rumah)"
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none sm:min-h-0 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     />
                     <input
                       type="text"
@@ -1334,7 +1322,7 @@ export default function OcrWorkspace() {
                         handleSetorFieldChange("kategori", e.target.value)
                       }
                       placeholder="Kategori (Peternakan,perkebunan,recycle)"
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none sm:min-h-0 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     />
                     <input
                       type="text"
@@ -1343,7 +1331,7 @@ export default function OcrWorkspace() {
                         handleSetorFieldChange("hargaBeli", e.target.value)
                       }
                       placeholder="Harga Beli (default: -)"
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none sm:min-h-0 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     />
                   </div>
 
@@ -1400,7 +1388,7 @@ export default function OcrWorkspace() {
                     : "Hasil plain text akan muncul di sini setelah gambar dimasukkan."
               }
               spellCheck={false}
-              className="min-h-[380px] w-full flex-1 resize-y rounded-xl border border-slate-200 bg-slate-50/70 p-4 font-mono text-sm leading-relaxed text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100 dark:focus:bg-slate-950"
+              className="min-h-[280px] w-full flex-1 resize-y rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 font-mono text-sm leading-relaxed text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none sm:min-h-[380px] sm:p-4 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100 dark:focus:bg-slate-950"
             />
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">

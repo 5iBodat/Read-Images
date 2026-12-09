@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Image to Plain Text — OCR Web App",
+  title: "Rockfeller Deposit — OCR & Setor Bahan",
   description:
-    "Ubah gambar atau screenshot menjadi plain text secara gratis langsung di browser. Mendukung drag & drop, paste Ctrl+V, dan integrasi Discord.",
+    "Rockfeller Deposit: ekstrak teks & daftar bahan dari screenshot inventory dan kirim langsung ke Discord.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -24,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="id"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col overflow-x-hidden">{children}</body>
     </html>
   );
 }
