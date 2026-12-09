@@ -25,7 +25,9 @@ const KNOWN_ITEM_PREFIXES: Array<[RegExp, string]> = [
   [/^metal(\s|$)/i, "metal"],
   [/^plast[ik]c?(\s|$)/i, "plastic"],
   [/^karet(\s|$)/i, "karet"],
-  [/^daging(\s|$)/i, "daging"],
+  [/^daging\s+a/i, "daging ayam"],
+  [/^daging\s+s/i, "daging sapi"],
+  [/^daging$/i, "daging"],
   [/^kulit(\s|$)/i, "kulit"],
 ];
 
@@ -44,6 +46,8 @@ export function normalizeItemName(rawName: string): string {
 
   return cleaned;
 }
+
+const NON_MERGEABLE_AMBIGUOUS_NAMES = new Set(["daging"]);
 
 /**
  * Parses lines like "Batu Be...: 700", "1. jahe : 231", or "Gabah P... x1,070".
@@ -74,10 +78,11 @@ export function parseItemLines(
     if (!rawName || Number.isNaN(qty)) continue;
 
     const name = normalizeNames ? normalizeItemName(rawName) : rawName;
+    const lowerName = name.toLowerCase();
 
-    if (mergeDuplicates) {
+    if (mergeDuplicates && !NON_MERGEABLE_AMBIGUOUS_NAMES.has(lowerName)) {
       const existing = items.find(
-        (item) => item.name.toLowerCase() === name.toLowerCase()
+        (item) => item.name.toLowerCase() === lowerName
       );
       if (existing) {
         existing.qty += qty;

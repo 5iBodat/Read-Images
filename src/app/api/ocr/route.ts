@@ -6,6 +6,12 @@ const ALLOWED_MODELS = new Set([
   "gemini-3.5-flash-lite",
 ]);
 
+const OPENROUTER_MODEL_MAP: Record<string, string> = {
+  "gemini-3.8-flash": "google/gemini-3.8-flash",
+  "gemini-4-hydrogen": "google/gemini-4-hydrogen",
+  "gemini-3.5-flash-lite": "google/gemini-3.5-flash-lite",
+};
+
 const ALLOWED_MIME_TYPES = new Set([
   "image/png",
   "image/jpeg",
@@ -15,6 +21,9 @@ const ALLOWED_MIME_TYPES = new Set([
 ]);
 
 const MAX_BASE64_LENGTH = 5_600_000; // ~4.2 MB binary, safe under Vercel body limit
+const PROVIDER_TIMEOUT_MS = 25_000;
+
+type OcrProvider = "gemini" | "openrouter";
 
 interface GeminiOcrRequest {
   imageBase64?: string;
@@ -36,7 +45,30 @@ interface GeminiApiResponse {
   };
 }
 
-function buildPrompt(mode: "all_text" | "items_only", languageHint?: string): string {
+interface OpenRouterApiResponse {
+  choices?: Array<{
+    message?: {
+      content?: string | Array<{ type?: string; text?: string }>;
+    };
+  }>;
+  error?: {
+    message?: string;
+    code?: number | string;
+  };
+}
+
+interface ProviderAttemptResult {
+  ok: boolean;
+  text: string;
+  status: number;
+  retryable: boolean;
+  errorMessage: string;
+}
+
+function buildPrompt(
+  mode: "all_text" | "items_only",
+  languageHint?: string
+): string {
   const langClause = languageHint
     ? ` Expected language context: ${languageHint}.`
     : "";
@@ -48,6 +80,7 @@ function buildPrompt(mode: "all_text" | "items_only", languageHint?: string): st
       " Format each entry on a separate line strictly as: Name: Number" +
       " (for example, if an item says 'Batu Be... x700', output 'Batu Be...: 700';" +
       " omit the 'x' prefix before numbers, keep '...' if the name is visibly truncated)." +
+      " If a truncated meat item starts with 'Daging', check the item icon above it and label it 'Daging Ayam' (chicken/poultry) or 'Daging Sapi' (red beef/steak) when visually clear." +
       " Ignore all icons, illustrations, borders, headers, and empty slots." +
       " Output ONLY plain text lines—no markdown, no bullets, no code fences, and no explanation." +
       langClause
@@ -62,20 +95,222 @@ function buildPrompt(mode: "all_text" | "items_only", languageHint?: string): st
   );
 }
 
+function cleanExtractedText(raw: string): string {
+  return raw
+    .replace(/^```(?:text|plaintext)?\s*\n?/i, "")
+    .replace(/\n?```\s*$/i, "")
+    .trim();
+}
+
+function isHighDemandOrTransient(status: number, message: string): boolean {
+  if (
+    status === 408 ||
+    status === 429 ||
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504
+  ) {
+    return true;
+  }
+
+  return /high demand|overload|rate[- ]?limit|quota|resource_exhausted|unavailable|too many requests|capacity|try again|timeout/i.test(
+    message
+  );
+}
+
+async function callGeminiDirect(params: {
+  apiKey: string;
+  model: string;
+  prompt: string;
+  mimeType: string;
+  imageBase64: string;
+}): Promise<ProviderAttemptResult> {
+  const { apiKey, model, prompt, mimeType, imageBase64 } = params;
+
+  let res: Response;
+  try {
+    res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { text: prompt },
+                {
+                  inline_data: {
+                    mime_type: mimeType,
+                    data: imageBase64,
+                  },
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0,
+          },
+        }),
+      }
+    );
+  } catch {
+    return {
+      ok: false,
+      text: "",
+      status: 502,
+      retryable: true,
+      errorMessage: "Koneksi ke layanan OCR gagal atau timeout.",
+    };
+  }
+
+  const payload = (await res.json().catch(() => ({}))) as GeminiApiResponse;
+  if (!res.ok) {
+    const apiMessage = payload.error?.message || `HTTP ${res.status}`;
+    return {
+      ok: false,
+      text: "",
+      status: res.status,
+      retryable: isHighDemandOrTransient(res.status, apiMessage),
+      errorMessage: apiMessage,
+    };
+  }
+
+  const textParts =
+    payload.candidates?.[0]?.content?.parts
+      ?.map((part) => part.text ?? "")
+      .join("") ?? "";
+
+  return {
+    ok: true,
+    text: cleanExtractedText(textParts),
+    status: 200,
+    retryable: false,
+    errorMessage: "",
+  };
+}
+
+async function callOpenRouter(params: {
+  apiKey: string;
+  model: string;
+  prompt: string;
+  mimeType: string;
+  imageBase64: string;
+}): Promise<ProviderAttemptResult> {
+  const { apiKey, model, prompt, mimeType, imageBase64 } = params;
+  const openRouterModel =
+    process.env.OPENROUTER_MODEL?.trim() ||
+    OPENROUTER_MODEL_MAP[model] ||
+    "google/gemini-3.8-flash";
+
+  let res: Response;
+  try {
+    res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "X-Title": "Rockfeller Deposit",
+      },
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+      body: JSON.stringify({
+        model: openRouterModel,
+        temperature: 0,
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: prompt },
+              {
+                type: "image_url",
+                image_url: {
+                  url: `data:${mimeType};base64,${imageBase64}`,
+                },
+              },
+            ],
+          },
+        ],
+      }),
+    });
+  } catch {
+    return {
+      ok: false,
+      text: "",
+      status: 502,
+      retryable: true,
+      errorMessage: "Koneksi ke layanan OCR cadangan gagal atau timeout.",
+    };
+  }
+
+  const payload = (await res.json().catch(() => ({}))) as OpenRouterApiResponse;
+  if (!res.ok) {
+    const apiMessage = payload.error?.message || `HTTP ${res.status}`;
+    return {
+      ok: false,
+      text: "",
+      status: res.status,
+      retryable: isHighDemandOrTransient(res.status, apiMessage),
+      errorMessage: apiMessage,
+    };
+  }
+
+  const rawContent = payload.choices?.[0]?.message?.content;
+  const contentText =
+    typeof rawContent === "string"
+      ? rawContent
+      : Array.isArray(rawContent)
+        ? rawContent.map((part) => part.text ?? "").join("")
+        : "";
+
+  return {
+    ok: true,
+    text: cleanExtractedText(contentText),
+    status: 200,
+    retryable: false,
+    errorMessage: "",
+  };
+}
+
+function getProviderOrder(
+  geminiKey: string,
+  openRouterKey: string
+): OcrProvider[] {
+  const primary = process.env.OCR_PRIMARY_PROVIDER?.trim().toLowerCase();
+  const preferredOrder: OcrProvider[] =
+    primary === "openrouter"
+      ? ["openrouter", "gemini"]
+      : ["gemini", "openrouter"];
+
+  return preferredOrder.filter((provider) =>
+    provider === "gemini" ? Boolean(geminiKey) : Boolean(openRouterKey)
+  );
+}
+
 export async function GET() {
-  const configured = Boolean(process.env.GEMINI_API_KEY?.trim());
+  const configured = Boolean(
+    process.env.GEMINI_API_KEY?.trim() ||
+      process.env.OPENROUTER_API_KEY?.trim()
+  );
   return NextResponse.json({ configured });
 }
 
 export async function POST(request: Request) {
   const startedAt = performance.now();
 
-  const apiKey = process.env.GEMINI_API_KEY?.trim() ?? "";
-  if (!apiKey) {
+  const geminiKey = process.env.GEMINI_API_KEY?.trim() ?? "";
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim() ?? "";
+  const providers = getProviderOrder(geminiKey, openRouterKey);
+
+  if (providers.length === 0) {
     return NextResponse.json(
       {
         error:
-          "GEMINI_API_KEY belum diset di environment (.env.local atau Vercel Environment Variables).",
+          "API key AI Vision belum diset di environment (.env.local atau Vercel Environment Variables).",
       },
       { status: 503 }
     );
@@ -120,81 +355,61 @@ export async function POST(request: Request) {
   const mode = body.mode === "items_only" ? "items_only" : "all_text";
   const prompt = buildPrompt(mode, body.languageHint);
 
-  let geminiRes: Response;
-  try {
-    geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+  let lastFailure: ProviderAttemptResult | null = null;
+
+  for (let i = 0; i < providers.length; i++) {
+    const provider = providers[i];
+    const hasFallback = i < providers.length - 1;
+
+    const attempt =
+      provider === "gemini"
+        ? await callGeminiDirect({
+            apiKey: geminiKey,
+            model,
+            prompt,
+            mimeType,
+            imageBase64,
+          })
+        : await callOpenRouter({
+            apiKey: openRouterKey,
+            model,
+            prompt,
+            mimeType,
+            imageBase64,
+          });
+
+    if (attempt.ok) {
+      return NextResponse.json({
+        text: attempt.text,
+        durationMs: Math.round(performance.now() - startedAt),
+      });
+    }
+
+    lastFailure = attempt;
+
+    // Silently continue to the fallback provider on high demand or provider errors
+    if (hasFallback && (attempt.retryable || attempt.status !== 400)) {
+      continue;
+    }
+
+    break;
+  }
+
+  const status = lastFailure?.status ?? 502;
+  if (lastFailure?.retryable || status === 429 || status === 503) {
+    return NextResponse.json(
       {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                { text: prompt },
-                {
-                  inline_data: {
-                    mime_type: mimeType,
-                    data: imageBase64,
-                  },
-                },
-              ],
-            },
-          ],
-          generationConfig: {
-            temperature: 0,
-          },
-        }),
-      }
-    );
-  } catch {
-    return NextResponse.json(
-      { error: "Gagal menghubungi Gemini API. Periksa koneksi internet." },
-      { status: 502 }
+        error:
+          "Layanan AI Vision sedang sibuk (high demand). Silakan coba beberapa saat lagi.",
+      },
+      { status: status === 429 ? 429 : 503 }
     );
   }
 
-  const payload = (await geminiRes.json().catch(() => ({}))) as GeminiApiResponse;
-
-  if (!geminiRes.ok) {
-    const apiMessage = payload.error?.message || `HTTP ${geminiRes.status}`;
-    if (geminiRes.status === 400 || geminiRes.status === 401 || geminiRes.status === 403) {
-      return NextResponse.json(
-        { error: `API Key Gemini ditolak atau tidak valid (${apiMessage}).` },
-        { status: 400 }
-      );
-    }
-    if (geminiRes.status === 429) {
-      return NextResponse.json(
-        {
-          error:
-            "Batas request gratis Gemini tercapai sementara. Tunggu sebentar atau ganti ke model ringan (Gemini 3.5 Flash-Lite).",
-        },
-        { status: 429 }
-      );
-    }
-    return NextResponse.json(
-      { error: `Gemini API error: ${apiMessage}` },
-      { status: 502 }
-    );
-  }
-
-  const textParts =
-    payload.candidates?.[0]?.content?.parts
-      ?.map((part) => part.text ?? "")
-      .join("") ?? "";
-
-  const cleaned = textParts
-    .replace(/^```(?:text|plaintext)?\s*\n?/i, "")
-    .replace(/\n?```\s*$/i, "")
-    .trim();
-
-  return NextResponse.json({
-    text: cleaned,
-    model,
-    durationMs: Math.round(performance.now() - startedAt),
-  });
+  return NextResponse.json(
+    {
+      error: "Gagal memproses gambar dengan AI Vision. Silakan coba lagi.",
+    },
+    { status: status >= 400 && status < 500 ? status : 502 }
+  );
 }
