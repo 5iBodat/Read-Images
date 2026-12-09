@@ -49,7 +49,7 @@ export default function AppHeader({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <h1 className="text-base font-semibold tracking-tight sm:text-xl">
-                Rockfeller Deposit
+                Rockfeller Family
               </h1>
               <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800 sm:text-[11px] dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-200">
                 Roda Keberlangsungan Keluarga

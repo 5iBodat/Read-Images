@@ -16,7 +16,7 @@ import {
 import AppHeader from "@/components/AppHeader";
 
 export const metadata: Metadata = {
-  title: "Keluarga & Struktur — Rockfeller Deposit",
+  title: "Keluarga & Struktur — Rockfeller Family",
   description:
     "Asal usul, nilai keluarga, dan struktur organisasi Rockfeller Family (Roda Keberlangsungan Keluarga).",
 };

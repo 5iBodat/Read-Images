@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Rockfeller Deposit — OCR & Setor Bahan",
+  title: "Rockfeller Family — OCR & Setor Bahan",
   description:
-    "Rockfeller Deposit: ekstrak teks & daftar bahan dari screenshot inventory dan kirim langsung ke Discord.",
+    "Rockfeller Family: ekstrak teks & daftar bahan dari screenshot inventory dan kirim langsung ke Discord.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

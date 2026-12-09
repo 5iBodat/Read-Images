@@ -215,7 +215,7 @@ async function callOpenRouter(params: {
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        "X-Title": "Rockfeller Deposit",
+        "X-Title": "Rockfeller Family",
       },
       signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
       body: JSON.stringify({
