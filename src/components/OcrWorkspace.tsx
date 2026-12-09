@@ -301,9 +301,9 @@ export default function OcrWorkspace() {
           setText(
             useSetorTemplate
               ? formatSetorBahanMessage(extracted, setorFields, {
-                  normalizeNames: normalizeItemNames,
-                  mergeDuplicates: mergeDuplicateItems,
-                })
+                normalizeNames: normalizeItemNames,
+                mergeDuplicates: mergeDuplicateItems,
+              })
               : extracted
           );
         } else {
@@ -322,9 +322,9 @@ export default function OcrWorkspace() {
           setText(
             useSetorTemplate
               ? formatSetorBahanMessage(result.text, setorFields, {
-                  normalizeNames: normalizeItemNames,
-                  mergeDuplicates: mergeDuplicateItems,
-                })
+                normalizeNames: normalizeItemNames,
+                mergeDuplicates: mergeDuplicateItems,
+              })
               : result.text
           );
         }
@@ -537,9 +537,9 @@ export default function OcrWorkspace() {
     setText(
       nextEnabled
         ? formatSetorBahanMessage(rawOcrText, nextFields, {
-            normalizeNames: nextNormalize,
-            mergeDuplicates: nextMerge,
-          })
+          normalizeNames: nextNormalize,
+          mergeDuplicates: nextMerge,
+        })
         : rawOcrText
     );
   };
@@ -665,20 +665,18 @@ export default function OcrWorkspace() {
         rightSlot={
           <>
             <span
-              className={`rounded-full border px-2.5 py-1 font-medium ${
-                geminiConfigured
+              className={`rounded-full border px-2.5 py-1 font-medium ${geminiConfigured
                   ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-300"
                   : "border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-              }`}
+                }`}
             >
               AI Vision: {geminiConfigured ? "Aktif (.env)" : "Belum diset"}
             </span>
             <span
-              className={`rounded-full border px-2.5 py-1 font-medium ${
-                discordConfigured
+              className={`rounded-full border px-2.5 py-1 font-medium ${discordConfigured
                   ? "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-900/60 dark:bg-indigo-950/60 dark:text-indigo-300"
                   : "border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-              }`}
+                }`}
             >
               Discord: {discordConfigured ? "Aktif (.env)" : "Belum diset"}
             </span>
@@ -762,11 +760,10 @@ export default function OcrWorkspace() {
                   setIsDragging(false);
                 }}
                 onDrop={handleDrop}
-                className={`flex min-h-[210px] flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center transition sm:min-h-[280px] sm:p-6 ${
-                  isDragging
+                className={`flex min-h-[210px] flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center transition sm:min-h-[280px] sm:p-6 ${isDragging
                     ? "border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/30"
                     : "border-slate-300 bg-slate-50/60 hover:border-indigo-400 hover:bg-slate-100/60 dark:border-slate-700 dark:bg-slate-950/40 dark:hover:border-indigo-500"
-                }`}
+                  }`}
               >
                 <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
                   <ImagePlus className="h-7 w-7" />
@@ -797,11 +794,10 @@ export default function OcrWorkspace() {
                   setIsDragging(false);
                 }}
                 onDrop={handleDrop}
-                className={`relative flex min-h-[210px] flex-1 flex-col items-center justify-between overflow-hidden rounded-xl border p-3 transition sm:min-h-[280px] ${
-                  isDragging
+                className={`relative flex min-h-[210px] flex-1 flex-col items-center justify-between overflow-hidden rounded-xl border p-3 transition sm:min-h-[280px] ${isDragging
                     ? "border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/30"
                     : "border-slate-200 bg-slate-100/70 dark:border-slate-800 dark:bg-slate-950"
-                }`}
+                  }`}
               >
                 {engine === "tesseract" && (
                   <div className="mb-2 flex w-full items-center justify-between gap-2">
@@ -809,11 +805,10 @@ export default function OcrWorkspace() {
                       <button
                         type="button"
                         onClick={() => setPreviewTab("original")}
-                        className={`rounded-md px-2.5 py-1 transition ${
-                          previewTab === "original"
+                        className={`rounded-md px-2.5 py-1 transition ${previewTab === "original"
                             ? "bg-indigo-600 text-white"
                             : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
-                        }`}
+                          }`}
                       >
                         Gambar Asli
                       </button>
@@ -831,11 +826,10 @@ export default function OcrWorkspace() {
                             });
                           }
                         }}
-                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition ${
-                          previewTab === "preprocessed"
+                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition ${previewTab === "preprocessed"
                             ? "bg-indigo-600 text-white"
                             : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
-                        }`}
+                          }`}
                       >
                         <Eye className="h-3 w-3" />
                         Hasil Preprocess
@@ -857,10 +851,10 @@ export default function OcrWorkspace() {
                     setImageMeta((prev) =>
                       prev
                         ? {
-                            ...prev,
-                            width: img.naturalWidth,
-                            height: img.naturalHeight,
-                          }
+                          ...prev,
+                          width: img.naturalWidth,
+                          height: img.naturalHeight,
+                        }
                         : prev
                     );
                   }}
@@ -908,11 +902,10 @@ export default function OcrWorkspace() {
                       setEngine("gemini");
                       setPreviewTab("original");
                     }}
-                    className={`flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition ${
-                      engine === "gemini"
+                    className={`flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition ${engine === "gemini"
                         ? "border-indigo-600 bg-indigo-600 text-white shadow-xs"
                         : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                    }`}
+                      }`}
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     AI Vision (Akurat)
@@ -932,11 +925,10 @@ export default function OcrWorkspace() {
                         });
                       }
                     }}
-                    className={`flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition ${
-                      engine === "tesseract"
+                    className={`flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition ${engine === "tesseract"
                         ? "border-indigo-600 bg-indigo-600 text-white shadow-xs"
                         : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                    }`}
+                      }`}
                   >
                     <Cpu className="h-3.5 w-3.5" />
                     Tesseract (Tanpa Key)
@@ -954,11 +946,10 @@ export default function OcrWorkspace() {
                     type="button"
                     disabled={isProcessing}
                     onClick={() => setExtractionMode("items_only")}
-                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
-                      extractionMode === "items_only"
+                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${extractionMode === "items_only"
                         ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-200"
                         : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                    }`}
+                      }`}
                   >
                     Nama Bahan & Angka
                   </button>
@@ -966,11 +957,10 @@ export default function OcrWorkspace() {
                     type="button"
                     disabled={isProcessing}
                     onClick={() => setExtractionMode("all_text")}
-                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
-                      extractionMode === "all_text"
+                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${extractionMode === "all_text"
                         ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-200"
                         : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                    }`}
+                      }`}
                   >
                     Semua Teks Biasa
                   </button>
@@ -1244,11 +1234,10 @@ export default function OcrWorkspace() {
 
             {discordStatus && (
               <div
-                className={`mb-3 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
-                  discordStatus.type === "success"
+                className={`mb-3 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${discordStatus.type === "success"
                     ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
                     : "border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
-                }`}
+                  }`}
               >
                 <span>{discordStatus.message}</span>
                 <button
